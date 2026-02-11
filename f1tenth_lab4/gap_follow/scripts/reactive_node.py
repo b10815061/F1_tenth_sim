@@ -37,8 +37,8 @@ class ReactiveFollowGap(Node):
 
         self.mean_windows_size = 3
         self.max_range = 5
-        self.half_car_size = .5
-        self.diff_value = .3
+        self.half_car_size = .4
+        self.diff_value = .28
 
         self.considered_angle = np.deg2rad(90) ## only consider -self.considered_angle ~ self.considered_angle 
 
@@ -69,13 +69,30 @@ class ReactiveFollowGap(Node):
         # print(indices)
         free_space_ranges = ranges.copy()
 
+        left_closest = np.min(ranges[self.laser_count // 2 :])
+        right_closest = np.min(ranges[: self.laser_count // 2])
+
+        tunnel_threshold = 0.4
+        is_in_tunnel = (left_closest < tunnel_threshold) and (
+            right_closest < tunnel_threshold
+        )
+
+        if is_in_tunnel:
+            print('tunnel detected!')
+            active_half_width = self.half_car_size * 0.7
+            max_angle_limit = np.deg2rad(90)
+        else:
+            active_half_width = self.half_car_size
+            max_angle_limit = float("inf")
+
         for i in indices:
             left = ranges[i]
             # right = ranges[i + 1] if i + 1 < self.laser_count else i  # ORIGINAL (BUGGY)
             right = ranges[i + 1] if i + 1 < self.laser_count else ranges[i]  # FIXED: should be ranges[i] not i
             closest = min(left,right)
-            ratio = np.clip(self.half_car_size / closest, -1.0, 1.0)
+            ratio = np.clip(active_half_width / closest, -1.0, 1.0)
             mask_angle = np.arcsin(ratio) #* .6
+            mask_angle = np.clip(mask_angle, 0, max_angle_limit)
             mask_count = int(np.ceil(mask_angle / self.angle_increment))
             # mask_count = np.ceil(np.arctan2(self.half_car_size,closest) / self.angle_increment).astype(int)
             # mask_count = 40
@@ -177,10 +194,10 @@ class ReactiveFollowGap(Node):
         angle = self.angle_min + self.angle_increment * (target_index + self.start_angle_index)
         abs_angle = np.rad2deg(np.abs(angle))
         speed = .5
-        if abs_angle < 10:
-            speed = 1.5
-        elif abs_angle < 20:
-            speed = 1.0
+        # if abs_angle < 10:
+        #     speed = .75
+        # elif abs_angle < 20:
+        #     speed = 1.0
         drive_msg.drive.steering_angle = angle
         drive_msg.drive.speed = speed
         # Publish Drive message

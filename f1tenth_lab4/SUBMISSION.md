@@ -1,4 +1,7 @@
 # Lab 4: Follow the Gap
 
 ## YouTube video link
-[FILL ME IN](https://tinyurl.com/22mts2ax)
+[Levine blocked](https://www.youtube.com/watch?v=LtzsWN-YLbg)
+[Levine obs](https://www.youtube.com/watch?v=yYAoGJ1Ryss)
+
+In the obstacle video, the planning utimately fail because dispartiy extend mask out laser on the right of the car. So the car think left side is deeper. Might be able to solve by regularzing max length or tuning the mask angles?
